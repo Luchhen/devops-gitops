@@ -3,10 +3,10 @@
 appEnv: production
 backend:
   image:
-    tag: f3276fa1352280f72e595f91bd91af727928506e
+    tag: 231ab9b4bec4e0e6e5127297c2ebf8ea0e297597
 frontend:
   image:
-    tag: f3276fa1352280f72e595f91bd91af727928506e
+    tag: 231ab9b4bec4e0e6e5127297c2ebf8ea0e297597
 ingress:
   host: app.127.0.0.1.nip.io
 hpa:
