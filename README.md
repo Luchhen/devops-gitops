@@ -9,6 +9,9 @@ Full environment setup guide: [devops-infra](https://github.com/Luchhen/devops-i
 
 | File | What it is |
 | --- | --- |
+| `argocd/root.yaml` | Root Argo CD application (app of apps). Applied once; it creates all apps in `argocd/apps/` |
+| `argocd/apps/app-staging.yaml` | Argo CD application: the app in namespace `staging` |
+| `argocd/apps/app-production.yaml` | Argo CD application: the app in namespace `production` |
 | `environments/staging/values.yaml` | Staging settings for the app chart (image tag, host name) |
 | `environments/production/values.yaml` | Production settings for the app chart (image tag, host name, HPA) |
 

@@ -1,0 +1,28 @@
+# The app in staging: Helm chart from devops-infra + values from this repo
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: app-staging
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/Luchhen/devops-infra.git   # the Helm chart
+      targetRevision: main
+      path: helm/devops-app
+      helm:
+        releaseName: devops-app
+        valueFiles:
+          - $values/environments/staging/values.yaml
+    - repoURL: git@github.com:Luchhen/devops-gitops.git      # the values file
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
