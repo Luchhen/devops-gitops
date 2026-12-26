@@ -3,9 +3,9 @@
 appEnv: staging
 backend:
   image:
-    tag: 0b5125646d1a61e36613efe9a9bfab3fb0ed2193
+    tag: 231ab9b4bec4e0e6e5127297c2ebf8ea0e297597
 frontend:
   image:
-    tag: 0b5125646d1a61e36613efe9a9bfab3fb0ed2193
+    tag: 231ab9b4bec4e0e6e5127297c2ebf8ea0e297597
 ingress:
   host: app-staging.127.0.0.1.nip.io
