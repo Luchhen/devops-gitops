@@ -1,0 +1,14 @@
+# Staging values for the devops-app Helm chart
+# The image tags are updated by the CI/CD pipeline (develop / staging branch)
+appEnv: staging
+
+backend:
+  image:
+    tag: latest
+
+frontend:
+  image:
+    tag: latest
+
+ingress:
+  host: app-staging.127.0.0.1.nip.io
