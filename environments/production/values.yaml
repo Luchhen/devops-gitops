@@ -1,18 +1,14 @@
 # Production values for the devops-app Helm chart
 # The image tags are updated by the CI/CD pipeline (main / prod branch)
 appEnv: production
-
 backend:
   image:
-    tag: latest
-
+    tag: f3276fa1352280f72e595f91bd91af727928506e
 frontend:
   image:
-    tag: latest
-
+    tag: f3276fa1352280f72e595f91bd91af727928506e
 ingress:
   host: app.127.0.0.1.nip.io
-
 hpa:
   minReplicas: 2
   maxReplicas: 6
