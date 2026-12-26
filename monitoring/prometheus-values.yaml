@@ -1,0 +1,37 @@
+# kube-prometheus-stack: Prometheus (metrics) + Grafana (dashboards)
+# Small settings for a single-node lab.
+
+# Not needed in this lab: alert e-mails, and k3s control-plane parts
+# that k3s does not expose as separate pods
+alertmanager:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+prometheus:
+  prometheusSpec:
+    enableRemoteWriteReceiver: true   # lets Alloy push app metrics into Prometheus
+    retention: 3d                     # keep metrics for 3 days
+    resources:
+      requests:
+        cpu: 100m
+        memory: 400Mi
+
+grafana:
+  admin:
+    existingSecret: grafana-admin     # password is a Kubernetes Secret, not in Git
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts:
+      - grafana.127.0.0.1.nip.io
+  additionalDataSources:              # Prometheus is added by default; we add Loki
+    - name: Loki
+      type: loki
+      url: http://loki:3100

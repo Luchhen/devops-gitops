@@ -1,0 +1,110 @@
+# Grafana Alloy: the collector. Runs on every node (DaemonSet) and sends
+#  - pod console logs (stdout)     -> Loki
+#  - app log files (/var/log/app)  -> Loki
+#  - app metrics (/metrics)        -> Prometheus
+alloy:
+  mounts:
+    extra:
+      - name: kubelet-pods            # where Kubernetes keeps pod volumes (our log files)
+        mountPath: /var/lib/kubelet/pods
+        readOnly: true
+  configMap:
+    content: |
+      // ---------- Find all pods ----------
+      discovery.kubernetes "pods" {
+        role = "pod"
+      }
+
+      // ---------- 1. Console logs (stdout) ----------
+      discovery.relabel "pod_logs" {
+        targets = discovery.kubernetes.pods.targets
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label  = "namespace"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          target_label  = "pod"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_container_name"]
+          target_label  = "container"
+        }
+      }
+
+      loki.source.kubernetes "pod_logs" {
+        targets    = discovery.relabel.pod_logs.output
+        forward_to = [loki.write.loki.receiver]
+      }
+
+      // ---------- 2. App log files ----------
+      local.file_match "app_files" {
+        path_targets = [{
+          __path__ = "/var/lib/kubelet/pods/*/volumes/kubernetes.io~empty-dir/app-logs/*.log",
+          job      = "app-log-file",
+        }]
+      }
+
+      loki.source.file "app_files" {
+        targets    = local.file_match.app_files.targets
+        forward_to = [loki.process.app_files.receiver]
+      }
+
+      // read "env=staging" from each line and make it a label
+      loki.process "app_files" {
+        stage.regex {
+          expression = "env=(?P<env>\\S+)"
+        }
+        stage.labels {
+          values = { env = "" }
+        }
+        forward_to = [loki.write.loki.receiver]
+      }
+
+      loki.write "loki" {
+        endpoint {
+          url = "http://loki.monitoring:3100/loki/api/v1/push"
+        }
+      }
+
+      // ---------- 3. App metrics ----------
+      // keep only pods with the annotation prometheus.io/scrape: "true"
+      discovery.relabel "metrics" {
+        targets = discovery.kubernetes.pods.targets
+        rule {
+          source_labels = ["__meta_kubernetes_pod_annotation_prometheus_io_scrape"]
+          regex         = "true"
+          action        = "keep"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_ip", "__meta_kubernetes_pod_annotation_prometheus_io_port"]
+          separator     = ":"
+          target_label  = "__address__"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label  = "namespace"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          target_label  = "pod"
+        }
+      }
+
+      prometheus.scrape "app" {
+        targets    = discovery.relabel.metrics.output
+        forward_to = [prometheus.remote_write.prometheus.receiver]
+      }
+
+      prometheus.remote_write "prometheus" {
+        endpoint {
+          url = "http://kube-prometheus-stack-prometheus.monitoring:9090/api/v1/write"
+        }
+      }
+
+controller:
+  volumes:
+    extra:
+      - name: kubelet-pods
+        hostPath:
+          path: /var/lib/kubelet/pods

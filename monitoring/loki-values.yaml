@@ -1,0 +1,39 @@
+# Loki: stores the logs. One single pod ("single binary"), files on local disk.
+deploymentMode: SingleBinary
+
+loki:
+  auth_enabled: false                 # one user, no tenants
+  commonConfig:
+    replication_factor: 1             # only one copy (one node)
+  storage:
+    type: filesystem                  # local disk instead of S3
+  schemaConfig:
+    configs:
+      - from: "2024-01-01"
+        store: tsdb
+        object_store: filesystem
+        schema: v13
+        index:
+          prefix: index_
+          period: 24h
+
+singleBinary:
+  replicas: 1
+
+# Turn off the parts used only for big, scalable setups
+read:
+  replicas: 0
+write:
+  replicas: 0
+backend:
+  replicas: 0
+gateway:
+  enabled: false
+chunksCache:
+  enabled: false
+resultsCache:
+  enabled: false
+lokiCanary:
+  enabled: false
+test:
+  enabled: false
